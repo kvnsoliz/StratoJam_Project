@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>StratoJam</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:ital,wght@0,300;0,400;1,300&family=Lora:ital,wght@0,400;1,400&display=swap" rel="stylesheet" />
+
+<style>
+  /* ── RESET & BASE ─────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --sky-deep:    #080d18;
+    --sky-mid:     #0e1a2e;
+    --sky-layer:   #132038;
+    --cloud:       #1e2f4a;
+    --horizon:     #253650;
+    --amber:       #f0a433;
+    --amber-glow:  #f7c26b;
+    --amber-dim:   #7a5420;
+    --teal:        #3ecfb2;
+    --text-bright: #e8eef5;
+    --text-mid:    #8fa3bb;
+    --text-dim:    #4a6280;
+    --track-bg:    rgba(19, 32, 56, 0.7);
+    --border:      rgba(255,255,255,0.06);
+    --radius:      12px;
+  }
+
+  html, body {
+    min-height: 100vh;
+    background: var(--sky-deep);
+    color: var(--text-bright);
+    font-family: 'DM Mono', monospace;
+    overflow-x: hidden;
+  }
+
+  /* ── ATMOSPHERIC BACKGROUND ───────────────────────────── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 20% 10%, rgba(15,35,80,0.9) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 80%, rgba(8,20,45,0.8) 0%, transparent 50%),
+      radial-gradient(ellipse 100% 50% at 50% 0%, rgba(240,164,51,0.04) 0%, transparent 40%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Grain texture overlay */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    opacity: 0.4;
+    z-index: 1;
+  }
+
+  /* ── LAYOUT ───────────────────────────────────────────── */
+  #root {
+    position: relative;
+    z-index: 2;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+  }
+
+  /* ── HEADER ───────────────────────────────────────────── */
+  header {
+    padding: 52px 0 32px;
+    display: flex;
+    align-items: flex-end;
+    gap: 20px;
+  }
+
+  .logo-mark {
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
+    position: relative;
+    top: -2px;
+  }
+
+  .logo-mark circle {
+    fill: none;
+    stroke: var(--amber);
+    stroke-width: 2;
+  }
+
+  .logo-mark line {
+    stroke: var(--amber);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(48px, 8vw, 72px);
+    letter-spacing: 0.04em;
+    line-height: 1;
+    color: var(--text-bright);
+  }
+
+  h1 span {
+    color: var(--amber);
+  }
+
+  .tagline {
+    margin-top: 6px;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  /* ── SEARCH BAR ───────────────────────────────────────── */
+  .search-zone {
+    margin: 8px 0 40px;
+    display: flex;
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  .input-wrap {
+    flex: 1;
+    position: relative;
+  }
+
+  .input-wrap svg {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-dim);
+    pointer-events: none;
+  }
+
+  input[type="text"] {
+    width: 100%;
+    height: 52px;
+    background: var(--sky-layer);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text-bright);
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    padding: 0 16px 0 44px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  input[type="text"]::placeholder { color: var(--text-dim); }
+
+  input[type="text"]:focus {
+    border-color: var(--amber-dim);
+    box-shadow: 0 0 0 3px rgba(240,164,51,0.08);
+  }
+
+  .controls-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-shrink: 0;
+  }
+
+  .track-count {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-mid);
+    white-space: nowrap;
+  }
+
+  .track-count select {
+    background: var(--sky-layer);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text-bright);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    padding: 6px 10px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  .ollama-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--text-mid);
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  .toggle-pill {
+    width: 34px;
+    height: 18px;
+    background: var(--horizon);
+    border-radius: 100px;
+    position: relative;
+    transition: background 0.2s;
+  }
+
+  .toggle-pill::after {
+    content: '';
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    background: var(--text-dim);
+    border-radius: 50%;
+    top: 3px;
+    left: 3px;
+    transition: transform 0.2s, background 0.2s;
+  }
+
+  .ollama-toggle.active .toggle-pill {
+    background: rgba(240,164,51,0.25);
+  }
+
+  .ollama-toggle.active .toggle-pill::after {
+    transform: translateX(16px);
+    background: var(--amber);
+  }
+
+  .ollama-toggle.active { color: var(--amber-glow); }
+
+  button.jam-btn {
+    height: 52px;
+    padding: 0 28px;
+    background: var(--amber);
+    color: var(--sky-deep);
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s, box-shadow 0.2s;
+    white-space: nowrap;
+    box-shadow: 0 4px 24px rgba(240,164,51,0.2);
+  }
+
+  button.jam-btn:hover {
+    background: var(--amber-glow);
+    box-shadow: 0 6px 32px rgba(240,164,51,0.35);
+  }
+
+  button.jam-btn:active { transform: scale(0.97); }
+
+  button.jam-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* ── ERROR ────────────────────────────────────────────── */
+  .error-bar {
+    display: none;
+    background: rgba(220, 60, 60, 0.12);
+    border: 1px solid rgba(220,60,60,0.3);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    font-size: 13px;
+    color: #f08080;
+    margin-bottom: 28px;
+  }
+
+  .error-bar.show { display: block; }
+
+  /* ── LOADING ──────────────────────────────────────────── */
+  .loading {
+    display: none;
+    text-align: center;
+    padding: 60px 0;
+    color: var(--text-mid);
+    font-size: 13px;
+    letter-spacing: 0.12em;
+  }
+
+  .loading.show { display: block; }
+
+  .loading-bars {
+    display: flex;
+    justify-content: center;
+    gap: 5px;
+    margin-bottom: 20px;
+  }
+
+  .loading-bars span {
+    display: block;
+    width: 3px;
+    border-radius: 3px;
+    background: var(--amber);
+    animation: bar-bounce 1s ease-in-out infinite;
+  }
+
+  .loading-bars span:nth-child(1) { height: 16px; animation-delay: 0s; }
+  .loading-bars span:nth-child(2) { height: 28px; animation-delay: 0.1s; }
+  .loading-bars span:nth-child(3) { height: 22px; animation-delay: 0.2s; }
+  .loading-bars span:nth-child(4) { height: 32px; animation-delay: 0.3s; }
+  .loading-bars span:nth-child(5) { height: 18px; animation-delay: 0.4s; }
+  .loading-bars span:nth-child(6) { height: 26px; animation-delay: 0.5s; }
+  .loading-bars span:nth-child(7) { height: 12px; animation-delay: 0.6s; }
+
+  @keyframes bar-bounce {
+    0%, 100% { opacity: 0.3; transform: scaleY(0.6); }
+    50%       { opacity: 1;   transform: scaleY(1); }
+  }
+
+  /* ── WEATHER CARD ─────────────────────────────────────── */
+  #weather-section { display: none; animation: fade-up 0.5s ease both; }
+  #weather-section.show { display: block; }
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .weather-card {
+    background: var(--track-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 32px;
+    margin-bottom: 36px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 20px;
+    align-items: start;
+    backdrop-filter: blur(12px);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .weather-card::before {
+    content: attr(data-mood);
+    position: absolute;
+    right: -10px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(60px, 12vw, 110px);
+    letter-spacing: 0.02em;
+    color: rgba(255,255,255,0.03);
+    pointer-events: none;
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .weather-main .city {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px;
+    letter-spacing: 0.05em;
+    line-height: 1;
+    color: var(--text-bright);
+  }
+
+  .weather-main .condition {
+    font-size: 12px;
+    color: var(--text-mid);
+    margin-top: 6px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .weather-stats {
+    display: flex;
+    gap: 8px;
+    margin-top: 18px;
+    flex-wrap: wrap;
+  }
+
+  .stat-pill {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 5px 12px;
+    font-size: 11px;
+    color: var(--text-mid);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .stat-pill .stat-label { color: var(--text-dim); }
+
+  .weather-temp {
+    text-align: right;
+  }
+
+  .temp-big {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(56px, 10vw, 80px);
+    line-height: 1;
+    color: var(--amber);
+    letter-spacing: -0.02em;
+  }
+
+  .temp-feels {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 4px;
+    letter-spacing: 0.08em;
+  }
+
+  .mood-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(240,164,51,0.1);
+    border: 1px solid rgba(240,164,51,0.2);
+    border-radius: 100px;
+    padding: 6px 14px;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--amber-glow);
+    margin-top: 14px;
+  }
+
+  .mood-dot {
+    width: 6px;
+    height: 6px;
+    background: var(--amber);
+    border-radius: 50%;
+    animation: pulse 2s ease infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%       { opacity: 0.5; transform: scale(0.7); }
+  }
+
+  /* ── QUERY CHIPS ──────────────────────────────────────── */
+  .query-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 32px;
+  }
+
+  .chip {
+    background: rgba(62,207,178,0.07);
+    border: 1px solid rgba(62,207,178,0.15);
+    border-radius: 100px;
+    padding: 5px 13px;
+    font-size: 11px;
+    color: var(--teal);
+    letter-spacing: 0.06em;
+    opacity: 0;
+    animation: chip-in 0.3s ease forwards;
+  }
+
+  @keyframes chip-in {
+    from { opacity: 0; transform: scale(0.85); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+
+  .section-label {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 14px;
+  }
+
+  /* ── TRACK LIST ───────────────────────────────────────── */
+  #playlist-section { display: none; }
+  #playlist-section.show { display: block; animation: fade-up 0.5s 0.1s ease both; }
+
+  .playlist-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .playlist-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 0.06em;
+    color: var(--text-bright);
+  }
+
+  .track-count-badge {
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+  }
+
+  .track-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .track-item {
+    display: grid;
+    grid-template-columns: 44px 52px 1fr auto;
+    align-items: center;
+    gap: 14px;
+    background: var(--track-bg);
+    border: 1px solid transparent;
+    border-radius: 10px;
+    padding: 10px 14px;
+    text-decoration: none;
+    color: inherit;
+    transition: background 0.15s, border-color 0.15s;
+    opacity: 0;
+    animation: track-in 0.3s ease forwards;
+    backdrop-filter: blur(8px);
+  }
+
+  .track-item:hover {
+    background: rgba(30,47,74,0.9);
+    border-color: var(--border);
+  }
+
+  .track-item:hover .track-num { display: none; }
+  .track-item:hover .play-icon { display: flex; }
+
+  .track-num {
+    font-size: 12px;
+    color: var(--text-dim);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .play-icon {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    color: var(--amber);
+  }
+
+  .track-art {
+    width: 52px;
+    height: 52px;
+    border-radius: 6px;
+    object-fit: cover;
+    background: var(--horizon);
+    flex-shrink: 0;
+  }
+
+  .track-art-placeholder {
+    width: 52px;
+    height: 52px;
+    border-radius: 6px;
+    background: var(--horizon);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-dim);
+    flex-shrink: 0;
+  }
+
+  .track-info { min-width: 0; }
+
+  .track-name {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--text-bright);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.3;
+  }
+
+  .track-artist {
+    font-size: 11px;
+    color: var(--text-mid);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .track-meta {
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .track-duration {
+    font-size: 12px;
+    color: var(--text-dim);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pop-bar {
+    margin-top: 5px;
+    width: 48px;
+    height: 2px;
+    background: var(--horizon);
+    border-radius: 2px;
+    margin-left: auto;
+    overflow: hidden;
+  }
+
+  .pop-fill {
+    height: 100%;
+    background: var(--amber);
+    border-radius: 2px;
+    opacity: 0.6;
+  }
+
+  @keyframes track-in {
+    from { opacity: 0; transform: translateX(-8px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  /* ── FOOTER ───────────────────────────────────────────── */
+  footer {
+    margin-top: 60px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  footer a {
+    color: var(--text-dim);
+    text-decoration: none;
+    transition: color 0.15s;
+  }
+
+  footer a:hover { color: var(--amber); }
+
+  /* ── RESPONSIVE ───────────────────────────────────────── */
+  @media (max-width: 600px) {
+    .search-zone { flex-direction: column; }
+    .controls-row { justify-content: space-between; }
+    .weather-card { grid-template-columns: 1fr; }
+    .weather-temp { text-align: left; }
+    .track-item { grid-template-columns: 32px 44px 1fr auto; gap: 10px; }
+  }
+</style>
+</head>
+<body>
+<div id="root">
+
+  <!-- HEADER -->
+  <header>
+    <svg class="logo-mark" viewBox="0 0 46 46" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="23" cy="23" r="20" stroke-dasharray="4 3"/>
+      <circle cx="23" cy="23" r="12"/>
+      <circle cx="23" cy="23" r="3" fill="#f0a433" stroke="none"/>
+      <line x1="23" y1="11" x2="23" y2="3"/>
+      <line x1="35" y1="23" x2="43" y2="23"/>
+    </svg>
+    <div>
+      <h1>Strato<span>Jam</span></h1>
+      <p class="tagline">Weather-Tuned Music · Powered by Spotify + Ollama</p>
+    </div>
+  </header>
+
+  <!-- SEARCH -->
+  <div class="search-zone">
+    <div class="input-wrap">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input type="text" id="location-input" placeholder="City, zip code, or lat,lon…" autocomplete="off" />
+    </div>
+    <div class="controls-row">
+      <label class="track-count">
+        Tracks
+        <select id="num-tracks">
+          <option value="5">5</option>
+          <option value="10" selected>10</option>
+          <option value="15">15</option>
+          <option value="20">20</option>
+        </select>
+      </label>
+      <div class="ollama-toggle active" id="ollama-toggle" title="Use Ollama AI for extra query variety">
+        <div class="toggle-pill"></div>
+        AI
+      </div>
+      <button class="jam-btn" id="jam-btn">JAM</button>
+    </div>
+  </div>
+
+  <!-- ERROR -->
+  <div class="error-bar" id="error-bar"></div>
+
+  <!-- LOADING -->
+  <div class="loading" id="loading">
+    <div class="loading-bars">
+      <span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span>
+    </div>
+    <span id="loading-text">Tuning into the atmosphere…</span>
+  </div>
+
+  <!-- WEATHER SECTION -->
+  <div id="weather-section">
+    <div class="weather-card" id="weather-card" data-mood="">
+      <div class="weather-main">
+        <div class="city" id="w-city">—</div>
+        <div class="condition" id="w-condition">—</div>
+        <div class="weather-stats" id="w-stats"></div>
+        <div class="mood-badge">
+          <span class="mood-dot"></span>
+          <span id="w-mood">—</span>
+        </div>
+      </div>
+      <div class="weather-temp">
+        <div class="temp-big" id="w-temp">—</div>
+        <div class="temp-feels" id="w-feels">feels like —</div>
+      </div>
+    </div>
+
+    <div class="section-label">Search queries used</div>
+    <div class="query-chips" id="query-chips"></div>
+  </div>
+
+  <!-- PLAYLIST SECTION -->
+  <div id="playlist-section">
+    <div class="playlist-header">
+      <div class="playlist-title">Your Playlist</div>
+      <div class="track-count-badge" id="track-count-badge"></div>
+    </div>
+    <div class="track-list" id="track-list"></div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <span>StratoJam</span>
+    <span>WeatherAPI · Spotify · Ollama</span>
+  </footer>
+
+</div>
+
+<script>
+  const locationInput = document.getElementById('location-input');
+  const jamBtn        = document.getElementById('jam-btn');
+  const ollamaToggle  = document.getElementById('ollama-toggle');
+  const numTracks     = document.getElementById('num-tracks');
+  const errorBar      = document.getElementById('error-bar');
+  const loadingEl     = document.getElementById('loading');
+  const loadingText   = document.getElementById('loading-text');
+  const weatherSec    = document.getElementById('weather-section');
+  const playlistSec   = document.getElementById('playlist-section');
+
+  let useOllama = true;
+
+  // ── Toggle ──────────────────────────────────────────────
+  ollamaToggle.addEventListener('click', () => {
+    useOllama = !useOllama;
+    ollamaToggle.classList.toggle('active', useOllama);
+  });
+
+  // ── Enter key ───────────────────────────────────────────
+  locationInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') jam();
+  });
+
+  jamBtn.addEventListener('click', jam);
+
+  // ── Loading messages ────────────────────────────────────
+  const loadingMessages = [
+    'Reading the sky…',
+    'Translating clouds to chords…',
+    'Asking Ollama what the weather sounds like…',
+    'Browsing Spotify for the vibe…',
+    'Tuning into the atmosphere…',
+  ];
+
+  let loadingInterval;
+
+  function startLoading() {
+    let i = 0;
+    loadingText.textContent = loadingMessages[0];
+    loadingInterval = setInterval(() => {
+      i = (i + 1) % loadingMessages.length;
+      loadingText.textContent = loadingMessages[i];
+    }, 2200);
+  }
+
+  function stopLoading() {
+    clearInterval(loadingInterval);
+  }
+
+  // ── Main ────────────────────────────────────────────────
+  async function jam() {
+    const loc = locationInput.value.trim();
+    if (!loc) {
+      showError('Enter a location to get started.');
+      return;
+    }
+
+    setLoading(true);
+    hideError();
+    hideResults();
+
+    try {
+      const res  = await fetch('/api/jam', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          location:   loc,
+          num_tracks: parseInt(numTracks.value),
+          use_ollama: useOllama,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        showError(data.error || 'Something went wrong.');
+        return;
+      }
+
+      renderWeather(data.weather, data.mood, data.queries);
+      renderPlaylist(data.tracks);
+
+    } catch (err) {
+      showError('Could not reach the server. Is app.py running?');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // ── Render weather ──────────────────────────────────────
+  function renderWeather(w, mood, queries) {
+    document.getElementById('w-city').textContent      = `${w.city}, ${w.country}`;
+    document.getElementById('w-condition').textContent = w.condition;
+    document.getElementById('w-temp').textContent      = `${w.temp_c}°`;
+    document.getElementById('w-feels').textContent     = `feels like ${w.feels_c}°C`;
+    document.getElementById('w-mood').textContent      = mood.toUpperCase();
+    document.getElementById('weather-card').setAttribute('data-mood', mood);
+
+    // Stats pills
+    const stats = document.getElementById('w-stats');
+    stats.innerHTML = '';
+    const pillData = [
+      ['💧', 'humidity', `${w.humidity}%`],
+      ['💨', 'wind',     `${w.wind_kph} km/h`],
+      ['☁️', 'cloud',   `${w.cloud_pct}%`],
+      ['👁', 'vis',      `${w.visibility_km} km`],
+    ];
+    pillData.forEach(([icon, label, val]) => {
+      const p = document.createElement('div');
+      p.className = 'stat-pill';
+      p.innerHTML = `${icon} <span class="stat-label">${label}</span> ${val}`;
+      stats.appendChild(p);
+    });
+
+    // Query chips
+    const chips = document.getElementById('query-chips');
+    chips.innerHTML = '';
+    queries.forEach((q, i) => {
+      const c = document.createElement('div');
+      c.className = 'chip';
+      c.textContent = q;
+      c.style.animationDelay = `${i * 50}ms`;
+      chips.appendChild(c);
+    });
+
+    weatherSec.classList.add('show');
+  }
+
+  // ── Render playlist ─────────────────────────────────────
+  function renderPlaylist(tracks) {
+    const list = document.getElementById('track-list');
+    list.innerHTML = '';
+    document.getElementById('track-count-badge').textContent =
+      `${tracks.length} track${tracks.length !== 1 ? 's' : ''}`;
+
+    tracks.forEach((t, i) => {
+      const mins = Math.floor(t.duration_ms / 60000);
+      const secs = Math.floor((t.duration_ms % 60000) / 1000);
+      const dur  = `${mins}:${secs.toString().padStart(2, '0')}`;
+
+      const item = document.createElement('a');
+      item.className = 'track-item';
+      item.href      = t.url;
+      item.target    = '_blank';
+      item.rel       = 'noopener noreferrer';
+      item.style.animationDelay = `${i * 40}ms`;
+
+      const artHtml = t.image
+        ? `<img class="track-art" src="${t.image}" alt="" loading="lazy" />`
+        : `<div class="track-art-placeholder">
+             <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+               <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/>
+               <circle cx="18" cy="16" r="3"/>
+             </svg>
+           </div>`;
+
+      item.innerHTML = `
+        <div class="track-num">${String(i + 1).padStart(2, '0')}</div>
+        <div class="play-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="5,3 19,12 5,21"/>
+          </svg>
+        </div>
+        ${artHtml}
+        <div class="track-info">
+          <div class="track-name">${esc(t.name)}</div>
+          <div class="track-artist">${esc(t.artist)} · ${esc(t.album)}</div>
+        </div>
+        <div class="track-meta">
+          <div class="track-duration">${dur}</div>
+          <div class="pop-bar"><div class="pop-fill" style="width:${t.popularity}%"></div></div>
+        </div>
+      `;
+      list.appendChild(item);
+    });
+
+    playlistSec.classList.add('show');
+  }
+
+  // ── Helpers ─────────────────────────────────────────────
+  function esc(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function setLoading(on) {
+    jamBtn.disabled = on;
+    loadingEl.classList.toggle('show', on);
+    if (on) startLoading(); else stopLoading();
+  }
+
+  function showError(msg) {
+    errorBar.textContent = msg;
+    errorBar.classList.add('show');
+  }
+
+  function hideError() { errorBar.classList.remove('show'); }
+
+  function hideResults() {
+    weatherSec.classList.remove('show');
+    playlistSec.classList.remove('show');
+  }
+</script>
+</body>
+</html>

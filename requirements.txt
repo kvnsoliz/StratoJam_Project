@@ -1,0 +1,5 @@
+requests
+spotipy
+python-dotenv
+ollama
+flask
