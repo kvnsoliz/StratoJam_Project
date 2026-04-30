@@ -1,4 +1,3 @@
-# ATMOSPHÈRE 🌦️🎵
 Weather-based Spotify music recommender — VS Code / local Python build.
 
 ---
@@ -18,19 +17,12 @@ SPOTIFY_CLIENT_ID=your_spotify_client_id
 SPOTIFY_CLIENT_SECRET=your_spotify_client_secret
 ```
 
-### 3. Add the redirect URI to your Spotify app
-1. Go to https://developer.spotify.com/dashboard
-2. Open your app → **Edit Settings**
-3. Under **Redirect URIs**, add: `http://localhost:8888/callback`
-4. Click **Save**
 
-> ⚠️ This step is required. Without it, Spotify will reject the OAuth login.
-
-### 4. (Optional) Set up Ollama for AI-generated queries
+### 3. (Optional) Set up Ollama for AI-generated queries
 1. Download Ollama from https://ollama.com
 2. Pull a model:
    ```bash
-   ollama pull llama3.2
+   ollama pull llama3.2:1b
    ```
 3. Make sure Ollama is running before you run the script.
    The script will gracefully fall back to built-in queries if Ollama is unavailable.
@@ -74,4 +66,6 @@ atmospherE/
 ├── .env               # API keys (never commit this)
 ├── .gitignore         # excludes .env and cache
 └── README.md          # this file
+└── App.py             # local flask app
+└── UI.html            # User interface html text
 ```
